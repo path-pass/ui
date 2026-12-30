@@ -788,6 +788,40 @@ describe("MessageScroller", () => {
     expect(rendered.state().end).toBe(false)
   })
 
+  it("preserves following-bottom on sideways wheel at the bottom", async () => {
+    const rendered = await renderTestScroller({
+      autoScroll: true,
+      defaultScrollPosition: "end",
+      messages: [
+        { id: "message-1", height: 80 },
+        { id: "message-2", height: 80 },
+        { id: "message-3", height: 80 },
+      ],
+    })
+
+    expect(rendered.viewport().scrollTop).toBe(140)
+
+    await act(async () => {
+      rendered
+        .viewport()
+        .dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaX: 50 }))
+      await flushAnimationFrames()
+    })
+
+    await rendered.rerender(
+      [
+        { id: "message-1", height: 80 },
+        { id: "message-2", height: 80 },
+        { id: "message-3", height: 80 },
+        { id: "message-4", height: 80 },
+      ],
+      { autoScroll: true }
+    )
+
+    expect(rendered.viewport().scrollTop).toBe(220)
+    expect(rendered.state().end).toBe(false)
+  })
+
   it("preserves following-bottom on End key at the bottom", async () => {
     const rendered = await renderTestScroller({
       autoScroll: true,
@@ -1624,6 +1658,40 @@ describe("MessageScroller", () => {
     })
 
     // Now following again: a later append should follow the live edge.
+    await rendered.rerender([
+      { id: "message-1", height: 80 },
+      { id: "message-2", height: 80 },
+      { id: "message-3", height: 80 },
+      { id: "message-4", height: 80 },
+    ])
+
+    expect(rendered.viewport().scrollTop).toBe(220)
+  })
+
+  it("releases a programmatic jump on sideways wheel", async () => {
+    const rendered = await renderTestScroller({
+      autoScroll: true,
+      defaultScrollPosition: "end",
+      messages: [
+        { id: "message-1", height: 80 },
+        { id: "message-2", height: 80 },
+        { id: "message-3", height: 80 },
+      ],
+    })
+
+    await expect(scrollToMessage(rendered, "message-1")).resolves.toBe(true)
+    expect(rendered.viewport().scrollTop).toBe(0)
+
+    await act(async () => {
+      rendered
+        .viewport()
+        .dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaX: 50 }))
+      rendered.viewport().scrollTop = 140
+      rendered.viewport().dispatchEvent(new Event("scroll", { bubbles: true }))
+      await flushAnimationFrames()
+    })
+
+    // The jump is over, so reaching the bottom follows it again.
     await rendered.rerender([
       { id: "message-1", height: 80 },
       { id: "message-2", height: 80 },

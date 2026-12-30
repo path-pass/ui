@@ -188,7 +188,8 @@ function MessageScrollerViewport({
   }
 
   function handleWheel(event: React.WheelEvent<HTMLDivElement>) {
-    if (event.deltaY > 0) {
+    // A sideways wheel does not leave the live edge, so it counts as one toward it.
+    if (event.deltaY > 0 || (event.deltaY === 0 && event.deltaX !== 0)) {
       userScrollIntent({ direction: "end" })
     } else if (event.deltaY < 0) {
       userScrollIntent({ direction: "start" })
